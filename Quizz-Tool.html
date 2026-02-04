@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MOD Master Engine v33.3 — Stable Lucide + Upgraded UI</title>
+
+  <!-- Core -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide (DO NOT call createIcons in React) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+    :root{
+      --pak-green:#01411C;
+      --pak-deep:#002b12;
+      --pak-emerald:#10b981;
+      --pak-mint:#34d399;
+      --ink:#0b1220;
+      --soft:#f5f7fb;
+      --ring: rgba(16,185,129,.45);
+    }
+
+    html, body { height: 100%; }
+    body{
+      margin:0;
+      font-family:'Plus Jakarta Sans', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 700px at 12% 10%, rgba(16,185,129,.18), transparent 55%),
+        radial-gradient(900px 600px at 90% 20%, rgba(1,65,28,.18), transparent 55%),
+        linear-gradient(180deg, #ffffff 0%, var(--soft) 100%);
+      overflow-x:hidden;
+    }
+
+    .custom-scroll::-webkit-scrollbar { width: 8px; }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, var(--pak-green), var(--pak-emerald));
+      border-radius: 999px;
+    }
+
+    .master-nav{
+      background: linear-gradient(90deg, var(--pak-deep), var(--pak-green)) !important;
+      border-bottom: 1px solid rgba(255,255,255,.14);
+      box-shadow: 0 10px 35px rgba(0,0,0,.20);
+      backdrop-filter: saturate(140%) blur(8px);
+    }
+
+    .hq-card{
+      background: rgba(255,255,255,.86);
+      border: 1px solid rgba(1,65,28,.12);
+      border-radius: 1.25rem;
+      box-shadow:
+        0 20px 40px rgba(2, 12, 27, .06),
+        0 1px 0 rgba(255,255,255,.6) inset;
+      overflow:hidden;
+    }
+    .hq-card-strong{
+      background: rgba(255,255,255,.92);
+      border: 1px solid rgba(1,65,28,.18);
+      box-shadow:
+        0 25px 55px rgba(2, 12, 27, .10),
+        0 1px 0 rgba(255,255,255,.75) inset;
+    }
+
+    .btn-solid{
+      background: linear-gradient(180deg, var(--pak-green), var(--pak-deep));
+      color:#fff;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 1rem;
+      padding: .9rem 1.25rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      font-size: .72rem;
+      transition: transform .15s ease, filter .15s ease, box-shadow .15s ease;
+      box-shadow: 0 14px 28px rgba(1,65,28,.20);
+      user-select:none;
+    }
+    .btn-solid:hover{ transform: translateY(-1px); filter: brightness(1.05); }
+    .btn-solid:active{ transform: translateY(0px) scale(.99); filter: brightness(.95); }
+    .btn-solid:focus{ outline:none; box-shadow: 0 0 0 4px var(--ring), 0 14px 28px rgba(1,65,28,.20); }
+
+    .btn-ghost{
+      background: rgba(255,255,255,.92);
+      color: var(--pak-green);
+      border: 1px solid rgba(1,65,28,.22);
+      border-radius: 1rem;
+      padding: .9rem 1.25rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      font-size: .72rem;
+      transition: transform .15s ease, background .15s ease, box-shadow .15s ease, opacity .15s ease;
+      user-select:none;
+    }
+    .btn-ghost:hover{ transform: translateY(-1px); background: rgba(16,185,129,.08); }
+    .btn-ghost:active{ transform: translateY(0px) scale(.99); }
+    .btn-ghost:focus{ outline:none; box-shadow: 0 0 0 4px var(--ring); }
+    .btn-ghost:disabled{ opacity:.5; pointer-events:none; }
+
+    .option-node{
+      background: rgba(255,255,255,.95);
+      border: 1px solid rgba(1,65,28,.20);
+      border-radius: 1rem;
+      padding: 1rem 1rem;
+      display:flex;
+      align-items:center;
+      gap: .9rem;
+      cursor:pointer;
+      width:100%;
+      text-align:left;
+      transition: transform .12s ease, background .12s ease, border-color .12s ease, box-shadow .12s ease;
+      box-shadow: 0 10px 22px rgba(2,12,27,.05);
+    }
+    .option-node:hover{
+      transform: translateY(-1px);
+      border-color: rgba(16,185,129,.55);
+      box-shadow: 0 16px 30px rgba(2,12,27,.08);
+      background: rgba(16,185,129,.06);
+    }
+    .option-node.selected{
+      background: rgba(1,65,28,.08);
+      border-color: rgba(1,65,28,.55);
+      box-shadow: 0 0 0 4px rgba(16,185,129,.20);
+    }
+
+    .q-text-ui{
+      font-size: 1.35rem;
+      line-height: 1.5;
+      font-weight: 900;
+      color: #0b1220;
+      letter-spacing: -.01em;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .palette-cell{
+      aspect-ratio: 1/1;
+      border-radius: 10px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight: 900;
+      font-size: .75rem;
+      border: 1px solid rgba(1,65,28,.18);
+      background: rgba(255,255,255,.9);
+      transition: transform .12s ease, background .12s ease, border-color .12s ease, opacity .12s ease;
+      user-select:none;
+    }
+    .palette-cell:hover{ transform: translateY(-1px); border-color: rgba(16,185,129,.5); }
+    .palette-cell.current{
+      background: linear-gradient(180deg, var(--pak-green), var(--pak-deep));
+      color:#fff;
+      border-color: transparent;
+    }
+    .palette-cell.done{
+      background: linear-gradient(180deg, var(--pak-emerald), var(--pak-mint));
+      color:#fff;
+      border-color: transparent;
+    }
+
+    .main-container{ max-width: 1120px; width: 94%; margin: 0 auto; }
+    .glass-strip{
+      background: rgba(255,255,255,.62);
+      border: 1px solid rgba(255,255,255,.55);
+      backdrop-filter: blur(10px) saturate(140%);
+    }
+  </style>
+
+  <script>
+    tailwind.config = {
+      theme: { extend: { colors: { pak: { green:"#01411C", deep:"#002b12", emerald:"#10b981" } } } }
+    };
+  </script>
+</head>
+
+<body>
+  <div id="OMNI_SOURCE_RECEPTACLE" style="display:none"></div>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useEffect, useMemo, useRef, useState, memo } = React;
+
+    // ---------------- CONFIG ----------------
+    const SYLLABUS = {
+      GK:         { label: 'General Knowledge',     id: 'GK_MODULE',         quota: 20, icon: 'globe' },
+      Islamic:    { label: 'Islamic Studies',       id: 'Islamic_MODULE',    quota: 10, icon: 'moon' },
+      English:    { label: 'English Grammar',       id: 'English_MODULE',    quota: 20, icon: 'languages' },
+      Analytical: { label: 'Analytical Reasoning',  id: 'Analytical_MODULE', quota: 15, icon: 'brain' },
+      PakStudies: { label: 'Pakistan Studies',      id: 'PakStudies_MODULE', quota: 15, icon: 'shield' },
+      WhoIsWho:   { label: 'Who Is Who',            id: 'WhoIsWho_MODULE',   quota: 10, icon: 'user-check' },
+      Capitals:   { label: 'Capitals',              id: 'Capital_Module',    quota: 10, icon: 'map-pin' }
+    };
+
+    const ICONS = {
+      shieldCheck: "shield-check",
+      upload: "upload",
+      refresh: "refresh-cw",
+      dashboard: "layout-dashboard",
+      play: "play",
+      rocket: "rocket",
+      grad: "graduation-cap",
+      shield: "shield",
+      db: "database",
+      sparkles: "sparkles",
+      logs: "scroll-text",
+      fileInput: "file-input",
+      eye: "eye",
+      eyeOff: "eye-off",
+      chevronLeft: "chevron-left",
+      chevronRight: "chevron-right",
+      flag: "flag",
+      home: "home",
+      rotate: "rotate-ccw",
+      award: "award",
+      checkCircle: "check-circle",
+      xCircle: "x-circle",
+      circle: "circle"
+    };
+
+    const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+    const safeJSON = (s, fallback) => { try { return JSON.parse(s); } catch { return fallback; } };
+    const shuffle = (arr) => arr.slice().sort(() => Math.random() - 0.5);
+
+    // ---------------- SAFE LUCIDE ICON (NO DOM MUTATION) ----------------
+    const Icon = memo(({ name, size=18, className="" }) => {
+      const svg = useMemo(() => {
+        const icons = window.lucide?.icons;
+        const icon = icons?.[name] || icons?.[ICONS.circle];
+        if (!icon) return "";
+        return icon.toSvg({ width: size, height: size, "stroke-width": 2 });
+      }, [name, size]);
+
+      return (
+        <span
+          className={`inline-flex items-center justify-center ${className}`}
+          style={{ width: size, height: size }}
+          aria-hidden="true"
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
+      );
+    });
+
+    // ---------------- ERROR BOUNDARY ----------------
+    class ErrorBoundary extends React.Component {
+      constructor(props){ super(props); this.state = { hasError:false, error:null }; }
+      static getDerivedStateFromError(error){ return { hasError:true, error }; }
+      componentDidCatch(error, info){ console.error("UI Crash:", error, info); }
+      render(){
+        if(this.state.hasError){
+          return (
+            <div className="min-h-screen pb-10">
+              <nav className="master-nav px-4 md:px-6 py-3 sticky top-0 z-50 flex justify-between items-center w-full">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-white/95 flex items-center justify-center shadow-lg ring-1 ring-white/50">
+                    <Icon name={ICONS.shieldCheck} size={22} className="text-pak-green" />
+                  </div>
+                  <div className="text-white font-black uppercase tracking-tight">MOD COMMAND</div>
+                </div>
+                <button onClick={this.props.onHome} className="btn-ghost inline-flex items-center gap-2">
+                  <Icon name={ICONS.dashboard} size={16}/> Dashboard
+                </button>
+              </nav>
+              <main className="main-container p-6">
+                <div className="hq-card hq-card-strong p-6 text-center">
+                  <h2 className="text-2xl font-black">Something crashed (but protected)</h2>
+                  <p className="text-slate-600 mt-2">Open Console (F12) for details. This build avoids lucide DOM conflicts.</p>
+                  <div className="mt-4 text-left text-xs bg-slate-50 ring-1 ring-slate-100 rounded-xl p-4 overflow-auto">
+                    <pre style={{margin:0, whiteSpace:"pre-wrap"}}>{String(this.state.error || "")}</pre>
+                  </div>
+                  <button onClick={this.props.onHome} className="btn-solid mt-5">Back to Dashboard</button>
+                </div>
+              </main>
+            </div>
+          );
+        }
+        return this.props.children;
+      }
+    }
+
+    // ---------------- UI PARTS ----------------
+    const StatCard = memo(({ title, value, sub, icon, accent=false }) => (
+      <div className={`hq-card hq-card-strong p-6 ${accent ? 'glass-strip' : ''}`}>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-black uppercase tracking-[.28em] text-slate-500">{title}</p>
+            <div className="mt-2 font-black text-4xl" style={{ fontFamily:"Space Grotesk, sans-serif" }}>
+              {value}
+            </div>
+            <p className="mt-2 text-sm font-semibold text-emerald-700">{sub}</p>
+          </div>
+          <div className="p-3 rounded-2xl bg-emerald-50 ring-1 ring-emerald-100">
+            <Icon name={icon} size={20} className="text-emerald-700" />
+          </div>
+        </div>
+      </div>
+    ));
+
+    const ResNode = memo(({ label, val, style }) => (
+      <div className="p-5 rounded-3xl text-white text-center shadow-xl" style={style}>
+        <p className="text-[11px] font-black uppercase tracking-[.28em] opacity-80">{label}</p>
+        <p className="mt-2 text-3xl font-black tracking-tight truncate">{val}</p>
+      </div>
+    ));
+
+    // ---------------- APP ----------------
+    const App = () => {
+      const [view, setView] = useState('dashboard');
+      const [dataStatus, setDataStatus] = useState({ loaded:false, counts:{} });
+
+      const [history, setHistory] = useState(() =>
+        safeJSON(localStorage.getItem('mod_history_v333') || "[]", [])
+      );
+
+      const [session, setSession] = useState({
+        active:false,
+        questions:[],
+        cur:0,
+        answers:{},
+        type:'real',
+        showAnswers:false,
+        timer: 80 * 60,
+        result:null
+      });
+
+      const fileRef = useRef(null);
+      const timerRef = useRef(null);
+
+      const totalNodes = useMemo(() => {
+        const vals = Object.values(dataStatus.counts || {});
+        return vals.length ? vals.reduce((a,b)=>a+(b||0), 0) : 0;
+      }, [dataStatus.counts]);
+
+      const fmtTime = (s) => {
+        const mm = Math.floor(s/60);
+        const ss = String(s%60).padStart(2,'0');
+        return `${mm}:${ss}`;
+      };
+
+      const toast = (msg) => alert(msg);
+
+      const handleFile = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const holder = document.getElementById('OMNI_SOURCE_RECEPTACLE');
+          holder.innerHTML = event.target.result || "";
+
+          const counts = {};
+          for (const [key, cfg] of Object.entries(SYLLABUS)) {
+            const mod = holder.querySelector(`#${cfg.id}`);
+            counts[key] = mod ? mod.children.length : 0;
+          }
+          setDataStatus({ loaded:true, counts });
+        };
+        reader.readAsText(file);
+      };
+
+      const parseNode = (node, catLabel) => {
+        const q = (node.getAttribute('data-q') || "").trim() || "Question missing";
+        const rawO = (node.getAttribute('data-o') || "").trim();
+        const opts = rawO.split('|').map(s => s.trim()).filter(Boolean);
+        const ans = (node.getAttribute('data-a') || "").trim();
+
+        const options = opts.length ? opts : ["(Options missing)"];
+        const correctIdx = ans ? options.findIndex(o => o.trim() === ans) : -1;
+
+        return {
+          id: node.id || `node_${Math.random().toString(16).slice(2)}`,
+          category: catLabel,
+          question: q,
+          options,
+          answer: ans,
+          correctIdx
+        };
+      };
+
+      const buildPool = (type, subjectKey=null) => {
+        const holder = document.getElementById('OMNI_SOURCE_RECEPTACLE');
+        let pool = [];
+
+        if (type === 'practice' && subjectKey) {
+          const cfg = SYLLABUS[subjectKey];
+          const mod = holder.querySelector(`#${cfg.id}`);
+          if (mod) {
+            const nodes = shuffle(Array.from(mod.children)).slice(0, 50);
+            pool = nodes.map(n => parseNode(n, cfg.label));
+          }
+        } else {
+          for (const [key, cfg] of Object.entries(SYLLABUS)) {
+            const mod = holder.querySelector(`#${cfg.id}`);
+            if (!mod) continue;
+            const nodes = shuffle(Array.from(mod.children)).slice(0, cfg.quota);
+            pool.push(...nodes.map(n => parseNode(n, cfg.label)));
+          }
+        }
+
+        return pool.sort(() => Math.random() - 0.5);
+      };
+
+      const startSession = (type, subjectKey=null) => {
+        if (!dataStatus.loaded) return fileRef.current?.click();
+
+        const pool = buildPool(type, subjectKey);
+        if (!pool.length) return toast("Error: Module Data Missing. Please sync the source HTML.");
+
+        if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
+
+        setSession({
+          active:true,
+          type,
+          questions: pool,
+          cur: 0,
+          answers: {},
+          showAnswers: type.includes('practice'),
+          timer: 80 * 60,
+          result: null
+        });
+
+        setView('quiz');
+        window.scrollTo({ top:0, behavior:'smooth' });
+      };
+
+      const finalize = () => {
+        const qs = session.questions || [];
+        let hits = 0, errors = 0;
+
+        qs.forEach((q, i) => {
+          const sel = session.answers[i];
+          if (sel === undefined) return;
+          if (sel === q.correctIdx) hits++;
+          else errors++;
+        });
+
+        const net = (hits * 1) - (errors * 0.25);
+        const total = qs.length || 0;
+
+        const result = {
+          id: Date.now(),
+          score: Number.isFinite(net) ? net.toFixed(2) : "0.00",
+          hits,
+          errors,
+          skips: total - (hits + errors),
+          date: new Date().toLocaleDateString(),
+          total
+        };
+
+        if (session.type === 'real') {
+          const newHistory = [result, ...(history||[])].slice(0, 10);
+          setHistory(newHistory);
+          localStorage.setItem('mod_history_v333', JSON.stringify(newHistory));
+        }
+
+        if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
+
+        setSession(p => ({ ...p, active:false, result }));
+        setView('results');
+      };
+
+      // Timer (real mode only)
+      useEffect(() => {
+        if (!session.active || session.type !== 'real') return;
+
+        if (timerRef.current) clearInterval(timerRef.current);
+
+        timerRef.current = setInterval(() => {
+          setSession(p => {
+            if (!p.active) return p;
+            return { ...p, timer: p.timer - 1 };
+          });
+        }, 1000);
+
+        return () => {
+          if (timerRef.current) clearInterval(timerRef.current);
+          timerRef.current = null;
+        };
+      }, [session.active, session.type]);
+
+      // Auto finalize
+      useEffect(() => {
+        if (session.active && session.type === 'real' && session.timer <= 0) finalize();
+      }, [session.timer, session.active, session.type]);
+
+      const getGrading = (scoreStr, total) => {
+        const score = parseFloat(scoreStr || "0");
+        const denom = Math.max(1, total || 1);
+        const perc = clamp((score / denom) * 100, 0, 100);
+
+        if (perc === 100) return { msg: "CHAMPION 🥇", cls: "text-yellow-600" };
+        if (perc >= 90)  return { msg: "SUPERB 🏆",   cls: "text-emerald-600" };
+        if (perc >= 80)  return { msg: "EXCELLENT 🌟",cls: "text-blue-600" };
+        if (perc >= 70)  return { msg: "GOOD, A+ 👍", cls: "text-pak-green" };
+        if (perc >= 60)  return { msg: "IMPROVE 📈",  cls: "text-orange-600" };
+        if (perc >= 50)  return { msg: "PASSED ✅",   cls: "text-emerald-600" };
+        return { msg: "FAILED ❌", cls: "text-red-600" };
+      };
+
+      const curQ = session.questions?.[session.cur];
+
+      // Guard (never blank)
+      if (view === 'quiz' && (!session.questions?.length || !curQ)) {
+        return (
+          <div className="min-h-screen pb-10">
+            <input type="file" ref={fileRef} onChange={handleFile} className="hidden" accept=".html" />
+            <nav className="master-nav px-4 md:px-6 py-3 sticky top-0 z-50 flex justify-between items-center w-full">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-white/95 flex items-center justify-center shadow-lg ring-1 ring-white/50">
+                  <Icon name={ICONS.shieldCheck} size={22} className="text-pak-green" />
+                </div>
+                <div className="text-white font-black uppercase tracking-tight">MOD COMMAND</div>
+              </div>
+              <button onClick={() => setView('dashboard')} className="btn-ghost inline-flex items-center gap-2">
+                <Icon name={ICONS.dashboard} size={16}/> Dashboard
+              </button>
+            </nav>
+
+            <main className="main-container p-6">
+              <div className="hq-card hq-card-strong p-6 text-center">
+                <h2 className="text-2xl font-black">Quiz data not available</h2>
+                <p className="text-slate-600 mt-2">Re-sync the source HTML. Some nodes may be malformed.</p>
+                <div className="flex gap-3 justify-center mt-6">
+                  <button onClick={() => fileRef.current?.click()} className="btn-solid inline-flex items-center gap-2">
+                    <Icon name={ICONS.upload} size={16}/> Sync Source
+                  </button>
+                  <button onClick={() => setView('dashboard')} className="btn-ghost">Go Home</button>
+                </div>
+              </div>
+            </main>
+          </div>
+        );
+      }
+
+      const goPrev = () => setSession(p => ({ ...p, cur: clamp(p.cur - 1, 0, p.questions.length - 1) }));
+      const goNext = () => {
+        const last = session.questions.length - 1;
+        if (session.cur >= last) finalize();
+        else setSession(p => ({ ...p, cur: p.cur + 1 }));
+      };
+
+      const selectAnswer = (idx) => {
+        setSession(p => ({ ...p, answers: { ...p.answers, [p.cur]: idx } }));
+      };
+
+      return (
+        <div className="min-h-screen pb-10">
+          <input type="file" ref={fileRef} onChange={handleFile} className="hidden" accept=".html" />
+
+          {/* NAV */}
+          <nav className="master-nav px-4 md:px-6 py-3 sticky top-0 z-50 flex justify-between items-center w-full">
+            <div className="flex items-center gap-3 md:gap-4">
+              <div className="w-10 h-10 rounded-xl bg-white/95 flex items-center justify-center shadow-lg ring-1 ring-white/50">
+                <Icon name={ICONS.shieldCheck} size={22} className="text-pak-green" />
+              </div>
+
+              <div className="text-left leading-tight">
+                <div className="flex items-end gap-2">
+                  <h1 className="text-white font-black text-lg md:text-2xl tracking-tight uppercase">MOD COMMAND</h1>
+                  <span className="text-white/70 text-[10px] font-black tracking-widest uppercase">v33.3</span>
+                </div>
+                <p className="text-white/70 text-[10px] font-extrabold uppercase tracking-[.35em]">
+                  Stable Icons • No Blank Screens
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button onClick={() => fileRef.current?.click()} className="btn-ghost hidden md:inline-flex items-center gap-2">
+                <Icon name={ICONS.upload} size={16}/> Sync
+              </button>
+              <button onClick={() => setView('dashboard')} className="btn-ghost inline-flex items-center gap-2">
+                <Icon name={ICONS.dashboard} size={16}/> Dashboard
+              </button>
+            </div>
+          </nav>
+
+          <main className="main-container p-4 md:p-8">
+            {/* DASHBOARD */}
+            {view === 'dashboard' && (
+              <div className="space-y-8">
+                <div className="hq-card hq-card-strong p-6 md:p-8 glass-strip">
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+                    <div>
+                      <p className="text-[11px] font-black uppercase tracking-[.28em] text-slate-500">Control Center</p>
+                      <h2 className="text-2xl md:text-4xl font-black tracking-tight text-slate-900">
+                        Train smarter. Simulate harder.
+                      </h2>
+                      <p className="text-sm text-slate-600 mt-2 max-w-2xl">
+                        Upload your question-bank HTML once, then run drills, prep mode, or timed real simulation with -0.25 negative marking.
+                      </p>
+                    </div>
+
+                    <div className="flex gap-3">
+                      <button onClick={() => fileRef.current?.click()} className="btn-solid inline-flex items-center gap-2">
+                        <Icon name={ICONS.refresh} size={16}/> Sync Source
+                      </button>
+                      <button onClick={() => startSession('real')} className="btn-ghost inline-flex items-center gap-2">
+                        <Icon name={ICONS.play} size={16}/> Start Real
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  <StatCard title="Total Intelligence" value={totalNodes} sub="Nodes connected" icon={ICONS.db} />
+                  <StatCard title="Latest Marks" value={history?.[0]?.score || "0.00"} sub="Efficiency index" icon={ICONS.sparkles} accent />
+                  <StatCard title="Operation Logs" value={(history||[]).length} sub="Verified sessions" icon={ICONS.logs} />
+                </div>
+
+                <section className="hq-card hq-card-strong p-6 md:p-10">
+                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                    <div>
+                      <h3 className="text-xl md:text-3xl font-black tracking-tight text-slate-900">Training Grounds</h3>
+                      <p className="text-[11px] font-extrabold uppercase tracking-[.28em] text-emerald-700 mt-2">
+                        Subject-specific drills (up to 50 random)
+                      </p>
+                    </div>
+                    <button onClick={() => fileRef.current?.click()} className="btn-ghost inline-flex items-center gap-2">
+                      <Icon name={ICONS.fileInput} size={16}/> Upload / Re-sync
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+                    {Object.entries(SYLLABUS).map(([key, cfg]) => (
+                      <button
+                        key={key}
+                        onClick={() => startSession('practice', key)}
+                        className="hq-card p-4 hover:shadow-xl transition-all text-left group"
+                        style={{ background:"rgba(255,255,255,.9)" }}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="p-3 rounded-xl bg-emerald-50 ring-1 ring-emerald-100 group-hover:bg-emerald-100 transition">
+                            <Icon name={cfg.icon} size={18} className="text-emerald-700" />
+                          </div>
+                          <span className="text-[11px] font-black text-slate-500">{dataStatus.counts[key] || 0}</span>
+                        </div>
+                        <div className="mt-3">
+                          <p className="text-[11px] font-black uppercase tracking-[.22em] text-slate-700">{cfg.label}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="grid md:grid-cols-2 gap-5 pb-8">
+                  <div className="hq-card hq-card-strong p-7 md:p-8">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <h3 className="text-2xl font-black tracking-tight text-slate-900">Preparation</h3>
+                        <p className="text-sm text-slate-600 mt-2">
+                          Full simulation (mixed). No timer pressure. Answer-check toggle available.
+                        </p>
+                      </div>
+                      <div className="p-3 rounded-2xl bg-slate-50 ring-1 ring-slate-100">
+                        <Icon name={ICONS.grad} size={22} className="text-slate-700" />
+                      </div>
+                    </div>
+                    <div className="mt-6">
+                      <button onClick={() => startSession('practice-test')} className="btn-ghost w-full inline-flex items-center justify-center gap-2">
+                        <Icon name={ICONS.rocket} size={16}/> Launch Prep
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="hq-card hq-card-strong p-7 md:p-8"
+                       style={{ background:"linear-gradient(180deg, rgba(0,43,18,.96), rgba(1,65,28,.92))", color:"#fff", border:"1px solid rgba(16,185,129,.35)" }}>
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[.25em]"
+                             style={{ background:"rgba(16,185,129,.18)", border:"1px solid rgba(16,185,129,.35)" }}>
+                          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                          Active Mission
+                        </div>
+                        <h3 className="text-2xl md:text-3xl font-black tracking-tight mt-3">Real Simulation</h3>
+                        <p className="text-sm text-white/80 mt-2">
+                          80 minutes • subject weights • -0.25 marking • strict timer.
+                        </p>
+                      </div>
+                      <div className="p-3 rounded-2xl"
+                           style={{ background:"rgba(255,255,255,.10)", border:"1px solid rgba(255,255,255,.18)" }}>
+                        <Icon name={ICONS.shield} size={22} className="text-white" />
+                      </div>
+                    </div>
+
+                    <div className="mt-6">
+                      <button onClick={() => startSession('real')}
+                              className="w-full py-4 rounded-2xl font-black uppercase tracking-[.18em] text-[12px]"
+                              style={{
+                                background:"linear-gradient(180deg, #fff, rgba(255,255,255,.9))",
+                                color:"var(--pak-green)",
+                                boxShadow:"0 18px 35px rgba(0,0,0,.25)"
+                              }}>
+                        EXECUTE MISSION
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {/* QUIZ */}
+            {view === 'quiz' && (
+              <div className="grid lg:grid-cols-12 gap-6">
+                <aside className="lg:col-span-3">
+                  <div className="hq-card hq-card-strong p-5 lg:sticky lg:top-24">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-[11px] font-black uppercase tracking-[.28em] text-slate-500">Timer</p>
+                        <p className={`mt-1 font-black text-4xl font-mono ${
+                          (session.type === 'real' && session.timer < 300) ? 'text-red-600 animate-pulse' : 'text-slate-900'
+                        }`}>
+                          {session.type === 'real' ? fmtTime(session.timer) : "∞"}
+                        </p>
+                      </div>
+
+                      <div className="text-right">
+                        <p className="text-[11px] font-black uppercase tracking-[.28em] text-slate-500">Progress</p>
+                        <p className="text-slate-900 font-black text-lg">
+                          {session.cur+1}<span className="text-slate-400">/{session.questions.length}</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className="h-2 rounded-full"
+                        style={{
+                          width: `${((session.cur+1)/session.questions.length)*100}%`,
+                          background: "linear-gradient(90deg, var(--pak-green), var(--pak-emerald))"
+                        }}
+                      />
+                    </div>
+
+                    <div className="mt-5 grid grid-cols-6 gap-1.5 max-h-[340px] overflow-y-auto pr-1 custom-scroll">
+                      {session.questions.map((_, i) => (
+                        <button
+                          key={i}
+                          onClick={() => setSession(p => ({ ...p, cur: i }))}
+                          className={`palette-cell ${session.cur===i ? 'current' : (session.answers[i]!==undefined ? 'done' : '')}`}
+                          title={`Question ${i+1}`}
+                        >
+                          {i+1}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="mt-5 space-y-2">
+                      {session.type !== 'real' && (
+                        <button
+                          onClick={() => setSession(p => ({...p, showAnswers: !p.showAnswers}))}
+                          className="btn-ghost w-full inline-flex items-center justify-center gap-2"
+                        >
+                          <Icon name={session.showAnswers ? ICONS.eyeOff : ICONS.eye} size={16}/>
+                          {session.showAnswers ? "Hide Answers" : "Check Answers"}
+                        </button>
+                      )}
+
+                      <button
+                        onClick={() => { if (confirm("Finalize session?")) finalize(); }}
+                        className="w-full py-4 rounded-2xl font-black uppercase tracking-[.18em] text-[12px] text-white"
+                        style={{ background:"linear-gradient(180deg, #dc2626, #991b1b)", boxShadow:"0 16px 30px rgba(220,38,38,.22)" }}
+                      >
+                        End Mission
+                      </button>
+                    </div>
+                  </div>
+                </aside>
+
+                <div className="lg:col-span-9">
+                  <div className="hq-card hq-card-strong p-6 md:p-10">
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                      <div className="flex items-center gap-3">
+                        <div className="px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-[.22em] text-white"
+                             style={{ background:"linear-gradient(180deg, var(--pak-green), var(--pak-deep))" }}>
+                          Node {session.cur+1}
+                        </div>
+                        <div className="px-3 py-2 rounded-xl text-[11px] font-black uppercase tracking-[.22em] text-emerald-800 bg-emerald-50 ring-1 ring-emerald-100 truncate max-w-[60vw] md:max-w-[28vw]">
+                          {curQ.category}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button className="btn-ghost inline-flex items-center gap-2" onClick={goPrev} disabled={session.cur===0}>
+                          <Icon name={ICONS.chevronLeft} size={16}/> Prev
+                        </button>
+
+                        <button className="btn-solid inline-flex items-center gap-2" onClick={goNext}>
+                          <Icon name={session.cur === session.questions.length-1 ? ICONS.flag : ICONS.chevronRight} size={16}/>
+                          {session.cur === session.questions.length-1 ? "Finalize" : "Next"}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-8">
+                      <h2 className="q-text-ui">{curQ.question}</h2>
+
+                      <div className="mt-6 grid grid-cols-1 gap-3">
+                        {curQ.options.map((opt, i) => {
+                          const sel = session.answers[session.cur] === i;
+                          const corr = i === curQ.correctIdx;
+                          const reveal = session.showAnswers && session.answers[session.cur] !== undefined;
+                          const showWrong = reveal && sel && !corr;
+
+                          const extraStyle = reveal && corr
+                            ? { background:"linear-gradient(180deg, rgba(16,185,129,.92), rgba(52,211,153,.92))", color:"#fff", borderColor:"transparent" }
+                            : showWrong
+                              ? { background:"linear-gradient(180deg, rgba(220,38,38,.95), rgba(153,27,27,.95))", color:"#fff", borderColor:"transparent" }
+                              : {};
+
+                          return (
+                            <button
+                              key={i}
+                              onClick={() => selectAnswer(i)}
+                              className={`option-node ${sel ? 'selected' : ''}`}
+                              style={extraStyle}
+                            >
+                              <div className="w-10 h-10 rounded-full flex items-center justify-center font-black text-sm flex-shrink-0"
+                                   style={{
+                                     background: sel ? "rgba(255,255,255,.92)" : "rgba(2,12,27,.04)",
+                                     border: "1px solid rgba(2,12,27,.08)",
+                                     color: sel ? "var(--pak-green)" : "rgba(2,12,27,.45)"
+                                   }}>
+                                {String.fromCharCode(65+i)}
+                              </div>
+
+                              <span className="flex-1 font-bold leading-snug">{opt}</span>
+
+                              {reveal && corr && <Icon name={ICONS.checkCircle} size={22} className="text-white flex-shrink-0" />}
+                              {showWrong && <Icon name={ICONS.xCircle} size={22} className="text-white flex-shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="mt-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+                        <div className="hq-card p-4 glass-strip w-full md:w-auto">
+                          <p className="text-[11px] font-black uppercase tracking-[.22em] text-slate-500">Tip</p>
+                          <p className="text-sm text-slate-700 font-semibold mt-1">
+                            Use palette to jump fast. In practice mode, toggle “Check Answers”.
+                          </p>
+                        </div>
+
+                        <div className="flex gap-2 w-full md:w-auto">
+                          <button onClick={() => setView('dashboard')} className="btn-ghost w-full md:w-auto inline-flex items-center justify-center gap-2">
+                            <Icon name={ICONS.home} size={16}/> Hub
+                          </button>
+                          <button onClick={() => fileRef.current?.click()} className="btn-ghost w-full md:w-auto inline-flex items-center justify-center gap-2">
+                            <Icon name={ICONS.upload} size={16}/> Sync
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* RESULTS */}
+            {view === 'results' && session.result && (
+              <div className="max-w-4xl mx-auto py-10">
+                <div className="hq-card hq-card-strong p-7 md:p-10 text-center">
+                  <div className="w-20 h-20 rounded-3xl mx-auto flex items-center justify-center"
+                       style={{ background:"linear-gradient(180deg, var(--pak-green), var(--pak-deep))", boxShadow:"0 18px 35px rgba(1,65,28,.22)" }}>
+                    <Icon name={ICONS.award} size={38} className="text-white" />
+                  </div>
+
+                  <h2 className="mt-6 text-3xl md:text-5xl font-black tracking-tight text-slate-900">
+                    Simulation Over
+                  </h2>
+
+                  <div className="mt-5 p-5 rounded-3xl bg-slate-50 ring-1 ring-slate-100">
+                    <div className={`text-2xl md:text-3xl font-black uppercase ${getGrading(session.result.score, session.result.total).cls}`}>
+                      {getGrading(session.result.score, session.result.total).msg}
+                    </div>
+                    <p className="mt-2 text-sm text-slate-600 font-semibold">
+                      Score: <span className="text-slate-900 font-black">{session.result.score}</span>
+                      <span className="text-slate-400"> / {session.result.total}</span>
+                      <span className="text-slate-400"> • </span>
+                      Date: <span className="text-slate-900 font-black">{session.result.date}</span>
+                    </p>
+                  </div>
+
+                  <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <ResNode label="Hits"   val={session.result.hits}   style={{ background:"linear-gradient(180deg,#10b981,#34d399)" }} />
+                    <ResNode label="Errors" val={session.result.errors} style={{ background:"linear-gradient(180deg,#ef4444,#991b1b)" }} />
+                    <ResNode label="Skips"  val={session.result.skips}  style={{ background:"linear-gradient(180deg,#94a3b8,#64748b)" }} />
+                    <ResNode label="Marks"  val={session.result.score}  style={{ background:"linear-gradient(180deg,var(--pak-green),var(--pak-deep))" }} />
+                  </div>
+
+                  <div className="mt-10 flex flex-col md:flex-row gap-3 justify-center">
+                    <button onClick={() => setView('dashboard')} className="btn-solid inline-flex items-center justify-center gap-2 px-10">
+                      <Icon name={ICONS.dashboard} size={16}/> Hub Center
+                    </button>
+                    <button onClick={() => startSession('real')} className="btn-ghost inline-flex items-center justify-center gap-2 px-10">
+                      <Icon name={ICONS.rotate} size={16}/> Retry Mission
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    };
+
+    // Mount
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(
+      <ErrorBoundary onHome={() => window.location.reload()}>
+        <App />
+      </ErrorBoundary>
+    );
+  </script>
+</body>
+</html>
